@@ -11,7 +11,7 @@ export default function Home() {
           </li>
         </ul>
       </nav>
-      <p>bonjour</p>
+      <p>bonjour papa</p>
     </div>
   );
 }
