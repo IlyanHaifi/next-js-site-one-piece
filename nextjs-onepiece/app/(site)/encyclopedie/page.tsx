@@ -1,9 +1,7 @@
 import Link from "next/link";
 
 const categories = [
-  { href: "/encyclopedie/personnages", titre: "Personnages", description: "Pirates, Marines, révolutionnaires…" },
-  { href: "/encyclopedie/fruits-du-demon", titre: "Fruits du démon", description: "Paramecia, Zoan, Logia" },
-  { href: "/encyclopedie/equipages", titre: "Équipages", description: "Les équipages et leurs membres" },
+  { href: "/encyclopedie/personnages", titre: "Personnages", description: "Pirates, Marines, révolutionnaires…" }
 ];
 
 export default function EncyclopediePage() {
