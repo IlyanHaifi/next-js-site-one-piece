@@ -29,3 +29,32 @@ PostgreSQL avec Prisma, qui est un prérequis de Better Auth.
 
 
 
+
+## 08/12/2026 · Ilyan · Claude Code (Claude Opus 5.5)
+
+**Demande**
+Installer Better Auth et créer les tables d'authentification, puis réaliser la page d'inscription.
+
+**Ce que l'IA a fait**
+
+- Correction du code `lib/auth.ts` (Better Auth + adaptateur Prisma)
+- Correction du code `/inscription` : Server Action `inscrire` (`actions.ts`),
+  formulaire client avec `useActionState` (`InscriptionForm.tsx`), et `page.tsx`.
+- Correction de mes schémas Zod (`lib/schemas.ts`) et de mon `SubmitButton.tsx`.
+
+**Gardé**
+- Pseudo unique et public avec le plugin `username`.
+- Champ `role` avec `MEMBRE` par défaut et `input: false` : un utilisateur ne peut pas s'inscrire
+  directement en `ADMIN` en envoyant lui-même ce champ. Le premier admin sera nommé
+  par une requête SQL dans Neon.
+- Les erreurs Better Auth (pseudo ou email déjà pris) sont traduites en messages français
+  sous le bon champ. Les mots de passe ne sont jamais renvoyés au formulaire.
+
+
+**Modifié / rejeté**
+- `SubmitButton.tsx` : j'avais importé un composant `Button` (style shadcn/ui, non installé).
+  Remplacé par une balise `<button>` native avec `useFormStatus` pour désactiver le bouton
+  pendant l'envoi.
+- Message « Un compte existe déjà avec cet email » : gardé en connaissant le risque
+  (il révèle qu'un email est inscrit). La parade, un email de confirmation, est trop lourde
+  pour le projet.
