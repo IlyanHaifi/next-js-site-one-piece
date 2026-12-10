@@ -9,6 +9,7 @@ export default function Navbar() {
             <Link href="/jeux">Jeux</Link>
             <Link href="/debats">Debats</Link>
             <Link href="/inscription">Inscription</Link>
+            <Link href="/connexion">Connexion</Link>
         </div>
     </nav>
   );
