@@ -13,7 +13,7 @@ export default function PersonnageCard({ personnage }: { personnage: Personnage 
           src={personnage.image_url}
           alt={`Portrait de ${nom}`}
           loading="lazy"
-          className="aspect-[3/4] w-full object-cover"
+          className="aspect-[3/4] w-full object-cover object-top"
         />
       ) : (
         <div className="flex aspect-[3/4] w-full items-center justify-center bg-gray-200 text-4xl">
