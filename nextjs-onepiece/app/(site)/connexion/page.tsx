@@ -12,7 +12,7 @@ export default function ConnexionPage() {
       <h1 className="mb-6 text-3xl font-bold">Bon retour à bord pirate arghhhh babababababa</h1>
       <ConnexionForm />
       <p className="mt-6 text-sm">
-        Pas encore de compte ?<Link href="/inscription" className="underline">S’inscrire</Link>
+        Pas encore de compte ? <Link href="/inscription" className="underline">S’inscrire</Link>
       </p>
     </main>
   );
