@@ -2,9 +2,11 @@
 // Les pages importent ces fonctions au lieu d'écrire des fetch partout.
 // Documentation de l'API : https://www.onepieceapi.com/documentation
 
+import { cacheLife } from "next/cache";
+
 const API = "https://www.onepieceapi.com/api";
 export const PAR_PAGE = 16; // personnages affichés par page
-const CACHE = { next: { revalidate: 86400 } }; // garde les réponses 24 h
+const CACHE = { next: { revalidate: 86400 } }; // fiche d'un perso : gardée 24 h
 
 // ---------- Types (calqués sur le schéma de l'API) ----------
 
@@ -96,24 +98,94 @@ export async function getPersonnage(id: string): Promise<Personnage | null> {
   return res.json();
 }
 
-// Une page de personnages, avec recherche par nom (facultative).
-// UNE seule requête : l'API filtre, découpe en pages, et renvoie dans le
-// header X-Total-Count le nombre de résultats qui correspondent à la recherche.
-export async function getPersonnages(page: number, recherche?: string) {
-  const parametres = new URLSearchParams({
-    page: String(page),
-    limit: String(PAR_PAGE),
+// ---------- Le catalogue complet (mis en cache) ----------
+
+// L'API ne sait pas filtrer par camp (« tous les pirates »).
+// On télécharge donc TOUS les personnages une fois, on les garde en cache
+// une journée, puis on filtre, cherche, trie et découpe en pages nous-mêmes.
+const PAR_REQUETE = 100; // maximum accepté par l'API
+
+async function getTousLesPersonnages(): Promise<Personnage[]> {
+  "use cache";
+  cacheLife("days"); // re-téléchargé au plus une fois par jour
+
+  // 1re requête : la première centaine + le nombre total (header X-Total-Count)
+  const premiere = await fetch(`${API}/characters?limit=${PAR_REQUETE}&page=1`);
+  if (!premiere.ok) throw new Error(`API personnages : ${premiere.status}`);
+  const debut: Personnage[] = await premiere.json();
+
+  const total = Number(premiere.headers.get("X-Total-Count") ?? debut.length);
+  const nombreDeRequetes = Math.ceil(total / PAR_REQUETE);
+
+  // Les pages 2, 3, 4… sont demandées toutes en même temps
+  const suite = await Promise.all(
+    Array.from({ length: nombreDeRequetes - 1 }, async (_, i) => {
+      const res = await fetch(`${API}/characters?limit=${PAR_REQUETE}&page=${i + 2}`);
+      if (!res.ok) throw new Error(`API personnages : ${res.status}`);
+      return (await res.json()) as Personnage[];
+    }),
+  );
+
+  return [...debut, ...suite.flat()];
+}
+
+// ---------- Les filtres du menu déroulant ----------
+
+// Chaque filtre = des mots à chercher dans le nom (anglais) des organisations
+// ACTUELLES du personnage. Pour ajouter un équipage : une ligne de plus.
+export const FILTRES = [
+  { valeur: "pirates", libelle: "Pirates (tous)", motsCles: ["pirates"] },
+  { valeur: "marine", libelle: "Marine", motsCles: ["marine"] },
+  { valeur: "revolution", libelle: "Armée révolutionnaire", motsCles: ["revolutionary"] },
+  { valeur: "chapeau-de-paille", libelle: "Équipage du Chapeau de paille", motsCles: ["straw hat"] },
+  { valeur: "roux", libelle: "Équipage du Roux", motsCles: ["red hair"] },
+  { valeur: "barbe-blanche", libelle: "Équipage de Barbe Blanche", motsCles: ["whitebeard"] },
+  { valeur: "barbe-noire", libelle: "Équipage de Barbe Noire", motsCles: ["blackbeard"] },
+  { valeur: "big-mom", libelle: "Équipage de Big Mom", motsCles: ["big mom"] },
+  { valeur: "cent-betes", libelle: "Équipage aux Cent Bêtes", motsCles: ["beasts pirates"] },
+];
+
+// Le personnage fait-il partie (actuellement) d'une organisation
+// dont le nom contient l'un des mots-clés ?
+function correspond(p: Personnage, motsCles: string[]): boolean {
+  return (p.affiliations ?? []).some((a) => {
+    if (!a.is_active) return false; // les anciens membres ne comptent pas
+    const nom = (a.name?.en ?? "").toLowerCase();
+    return motsCles.some((mot) => nom.includes(mot));
   });
-  if (recherche) parametres.set("q", recherche); // seulement si on cherche quelque chose
+}
 
-  const res = await fetch(`${API}/characters?${parametres}`, CACHE);
-  if (!res.ok) throw new Error(`API personnages : ${res.status}`);
+// Le nom (anglais, japonais ou romaji) contient-il le texte cherché ?
+function nomContient(p: Personnage, texte: string): boolean {
+  const noms = [p.name?.en, p.name?.jp, p.name?.romaji];
+  return noms.some((nom) => nom?.toLowerCase().includes(texte));
+}
 
-  const personnages: Personnage[] = await res.json();
-  // Un header est toujours du texte : on le convertit en nombre
-  const total = Number(res.headers.get("X-Total-Count") ?? personnages.length);
+// ---------- La page demandée ----------
 
-  return { personnages, total };
+// Recherche + filtre + tri par prime + découpage en pages, sur le catalogue en cache.
+// Aucune requête à l'API tant que le cache est valable.
+export async function getPersonnages(page: number, recherche?: string, filtre?: string) {
+  let liste = await getTousLesPersonnages();
+
+  if (recherche) {
+    const texte = recherche.toLowerCase();
+    liste = liste.filter((p) => nomContient(p, texte));
+  }
+
+  const filtreChoisi = FILTRES.find((f) => f.valeur === filtre);
+  if (filtreChoisi) {
+    liste = liste.filter((p) => correspond(p, filtreChoisi.motsCles));
+  }
+
+  // Les plus grosses primes d'abord ; ceux sans prime à la fin
+  liste = [...liste].sort((a, b) => (primeActuelle(b) ?? -1) - (primeActuelle(a) ?? -1));
+
+  const debut = (page - 1) * PAR_PAGE;
+  return {
+    personnages: liste.slice(debut, debut + PAR_PAGE),
+    total: liste.length,
+  };
 }
 
 // ---------- Petites fonctions utiles aux pages ----------

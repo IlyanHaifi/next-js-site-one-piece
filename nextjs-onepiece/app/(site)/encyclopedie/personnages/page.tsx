@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getPersonnages, PAR_PAGE } from "@/lib/onepiece";
+import { FILTRES, getPersonnages, PAR_PAGE } from "@/lib/onepiece";
 import PersonnageCard from "@/components/PersonnageCard";
 
-type Props = { searchParams: Promise<{ page?: string; q?: string }> };
+type Props = {
+  searchParams: Promise<{ page?: string; q?: string; camp?: string }>;
+};
 
 export default function PersonnagesPage({ searchParams }: Props) {
   return (
@@ -17,20 +19,23 @@ export default function PersonnagesPage({ searchParams }: Props) {
 }
 
 async function ListePersonnages({ searchParams }: Props) {
-  const { page: pageParam, q } = await searchParams;
+  const { page: pageParam, q, camp } = await searchParams;
 
   const page = Math.max(1, Number(pageParam) || 1);
   const recherche = q?.trim() ?? "";
+  // On ne garde le filtre que s'il fait partie de la liste prévue
+  const filtre = FILTRES.find((f) => f.valeur === camp);
 
-  const { personnages, total } = await getPersonnages(page, recherche);
+  const { personnages, total } = await getPersonnages(page, recherche, filtre?.valeur);
 
   const nombreDePages = Math.ceil(total / PAR_PAGE);
   const aUnePageSuivante = page < nombreDePages;
 
-  // Adresse d'une autre page, en gardant la recherche en cours
+  // Adresse d'une autre page, en gardant la recherche et le filtre en cours
   function lienPage(numero: number) {
     const parametres = new URLSearchParams({ page: String(numero) });
     if (recherche) parametres.set("q", recherche);
+    if (filtre) parametres.set("camp", filtre.valeur);
     return `/encyclopedie/personnages?${parametres}`;
   }
 
@@ -38,8 +43,8 @@ async function ListePersonnages({ searchParams }: Props) {
 
   return (
     <>
-      {/* Formulaire HTML classique : en le validant, le navigateur ouvre ?q=… */}
-      <form action="/encyclopedie/personnages" className="mt-6 flex gap-2">
+      {/* Formulaire HTML classique : en le validant, le navigateur ouvre ?q=…&camp=… */}
+      <form action="/encyclopedie/personnages" className="mt-6 flex flex-wrap gap-2">
         <label htmlFor="q" className="sr-only">
           Rechercher un personnage
         </label>
@@ -51,6 +56,24 @@ async function ListePersonnages({ searchParams }: Props) {
           placeholder="Rechercher un personnage (ex. Luffy)"
           className="w-full max-w-md rounded-lg border-2 border-foreground bg-transparent px-3 py-2"
         />
+
+        <label htmlFor="camp" className="sr-only">
+          Filtrer par camp ou équipage
+        </label>
+        <select
+          id="camp"
+          name="camp"
+          defaultValue={filtre?.valeur ?? ""}
+          className="rounded-lg border-2 border-foreground bg-transparent px-3 py-2"
+        >
+          <option value="">Tous</option>
+          {FILTRES.map((f) => (
+            <option key={f.valeur} value={f.valeur}>
+              {f.libelle}
+            </option>
+          ))}
+        </select>
+
         <button
           type="submit"
           className="rounded-lg bg-foreground px-4 py-2 text-background hover:opacity-80"
@@ -60,9 +83,9 @@ async function ListePersonnages({ searchParams }: Props) {
       </form>
 
       <p className="mt-4">
-        {recherche
-          ? `${nombre} résultat${total > 1 ? "s" : ""} pour « ${recherche} »`
-          : `${nombre} personnage${total > 1 ? "s" : ""}`}
+        {nombre} personnage{total > 1 ? "s" : ""}
+        {filtre && ` · ${filtre.libelle}`}
+        {recherche && ` · « ${recherche} »`}
         {nombreDePages > 1 && ` · page ${page} sur ${nombreDePages}`}
       </p>
 
