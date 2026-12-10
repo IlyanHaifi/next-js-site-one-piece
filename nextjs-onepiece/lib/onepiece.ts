@@ -143,6 +143,7 @@ export const FILTRES = [
   { valeur: "barbe-noire", libelle: "Équipage de Barbe Noire", motsCles: ["blackbeard"] },
   { valeur: "big-mom", libelle: "Équipage de Big Mom", motsCles: ["big mom"] },
   { valeur: "cent-betes", libelle: "Équipage aux Cent Bêtes", motsCles: ["beasts pirates"] },
+  { valeur: "gouvernement", libelle: "Membres du gouvernement", motsCles: ["world government", "cipher pol", "cp9", "cp-0", "five elders"]}
 ];
 
 // Le personnage fait-il partie (actuellement) d'une organisation
