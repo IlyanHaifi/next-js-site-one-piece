@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { inscrire, type InscriptionState } from "./actions";
-import { SubmitButton } from "./SubmitButton";
+import { SubmitButton } from "@/components/SubmitButton";
 
 const champs = [
   { name: "pseudo", label: "Pseudo", type: "text", autoComplete: "username" },
