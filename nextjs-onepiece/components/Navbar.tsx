@@ -8,8 +8,9 @@ export default function Navbar() {
       <Link href="/">One Piece</Link>
       <div className="flex gap-6">
         <Link href="/encyclopedie">Encyclopédie</Link>
+        <Link href="/tierlists">Tier lists</Link>
         <Link href="/jeux">Jeux</Link>
-        <Link href="/debats">Debats</Link>
+        <Link href="/debats">Débats</Link>
         <Suspense fallback={<span className="w-40" aria-hidden />}>
           <AuthLinks />
         </Suspense>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RANGS } from "@/lib/rangs";
 
 const pseudo = z
   .string({ error: "Le pseudo est obligatoire." })
@@ -43,3 +44,34 @@ export const connexionSchema = z.object({
 });
 
 export type ConnexionInput = z.infer<typeof connexionSchema>;
+
+// ---------- Tier lists ----------
+
+export const tierListSchema = z.object({
+  titre: z
+    .string({ error: "Le titre est obligatoire." })
+    .trim()
+    .min(3, { error: "Au moins 3 caractères." })
+    .max(60, { error: "60 caractères maximum." }),
+  description: z
+    .string()
+    .trim()
+    .max(300, { error: "300 caractères maximum." })
+    .transform((texte) => (texte === "" ? null : texte)), // vide = pas de description
+  classements: z
+    .array(
+      z.object({
+        personnageId: z.string().min(1).max(64),
+        rang: z.enum(RANGS, { error: "Rang inconnu." }),
+      }),
+      { error: "Classement invalide." },
+    )
+    .min(1, { error: "Place au moins un personnage." })
+    .max(60, { error: "60 personnages maximum." })
+    .refine(
+      (liste) => new Set(liste.map((c) => c.personnageId)).size === liste.length,
+      { error: "Un personnage ne peut apparaître qu'une fois." },
+    ),
+});
+
+export type TierListInput = z.infer<typeof tierListSchema>;
