@@ -25,6 +25,7 @@ model User {
   role            String?   @default("MEMBRE")
   sessions        Session[]
   accounts        Account[]
+  tierLists       TierList[]
 
   @@unique([email])
   @@unique([username])
@@ -77,4 +78,46 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+
+// ---------- Tier lists de la communauté ----------
+
+// Les rangs possibles, du meilleur au moins bon
+enum Rang {
+  S
+  A
+  B
+  C
+  D
+}
+
+// Une tier list créée par un membre
+model TierList {
+  id          String       @id @default(cuid())
+  titre       String
+  description String?
+  auteurId    String
+  auteur      User         @relation(fields: [auteurId], references: [id], onDelete: Cascade)
+  classements Classement[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([auteurId])
+  @@map("tier_list")
+}
+
+// Un personnage placé dans un rang d'une tier list.
+// On ne stocke que l'id du personnage : son nom et son image viennent de l'API.
+model Classement {
+  id           String   @id @default(cuid())
+  tierListId   String
+  tierList     TierList @relation(fields: [tierListId], references: [id], onDelete: Cascade)
+  personnageId String
+  rang         Rang
+  position     Int // ordre d'affichage dans le rang
+
+  @@unique([tierListId, personnageId]) // un personnage une seule fois par tier list
+  @@index([tierListId])
+  @@map("classement")
 }

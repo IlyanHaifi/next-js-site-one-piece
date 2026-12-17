@@ -189,6 +189,28 @@ export async function getPersonnages(page: number, recherche?: string, filtre?: 
   };
 }
 
+// ---------- Pour les tierlists ----------
+
+// Version légère d'un personnage, envoyée au navigateur pour l'éditeur de tier list
+export type Candidat = { id: string; nom: string; image: string };
+
+// Tous les personnages qui ont une image, du plus recherché au moins recherché
+export async function getCandidats(): Promise<Candidat[]> {
+  const tous = await getTousLesPersonnages();
+  return tous
+    .filter((p) => p.image_url)
+    .sort((a, b) => (primeActuelle(b) ?? -1) - (primeActuelle(a) ?? -1))
+    .map((p) => ({ id: p.id, nom: p.name?.en ?? "Inconnu", image: p.image_url ?? "" }));
+}
+
+// Retrouve plusieurs personnages d'un coup DANS LE CACHE (aucune requête à l'API).
+// Renvoie une Map : id → personnage. Un id inconnu est simplement absent.
+export async function getPersonnagesParIds(ids: string[]): Promise<Map<string, Personnage>> {
+  const voulus = new Set(ids);
+  const tous = await getTousLesPersonnages();
+  return new Map(tous.filter((p) => voulus.has(p.id)).map((p) => [p.id, p]));
+}
+
 // ---------- Petites fonctions utiles aux pages ----------
 
 // Primes connues (montant non nul), de la plus petite à la plus grande
