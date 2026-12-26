@@ -1,4 +1,10 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Encyclopédie",
+  robots: { index: false },
+};
 
 const categories = [
   { href: "/encyclopedie/personnages", titre: "Personnages", description: "Pirates, Marines, révolutionnaires…" }

@@ -1,4 +1,11 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Jeux",
+  robots: { index: false },
+};
+
 
 
 export default function JeuxPage() {
