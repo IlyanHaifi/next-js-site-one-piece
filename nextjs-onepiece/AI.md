@@ -58,3 +58,26 @@ Installer Better Auth et créer les tables d'authentification, puis réaliser la
 - Message « Un compte existe déjà avec cet email » : gardé en connaissant le risque
   (il révèle qu'un email est inscrit). La parade, un email de confirmation, est trop lourde
   pour le projet.
+
+
+
+## 10/12/2026 → 26/12/2026 · Ilyan · Claude Code (Claude Opus 5.5)
+
+**Demande**
+Page d'administration pour modérer les tier lists.
+
+**Ce que l'IA a fait**
+
+- Diagnostic de l'échec de l'inscription en production : `BETTER_AUTH_SECRET` absente sur Vercel.
+
+**Gardé**
+- `requireAdmin()` à la fois dans la page `/admin` et dans l'action de suppression : une Server Action
+  peut être appelée directement, sans passer par la page.
+- `deleteMany` plutôt que `delete`, qui ne plante pas si la tier list a déjà été supprimée.
+- Premier admin nommé par une requête SQL dans Neon, pas par le site.
+
+**Modifié / rejeté**
+- Mon `requireAdmin` comparait le rôle à `"admin"` en minuscules et renvoyait un membre vers `/connexion` :
+  corrigé en `"ADMIN"`, avec réutilisation de `requireUser` et redirection vers l'accueil.
+- `signOut()` appelé sans `headers` : ajoutés, sinon Better Auth ne sait pas quelle session supprimer.
+- Un `if` écrit directement dans le JSX pour le lien Admin : remplacé par `&&`.

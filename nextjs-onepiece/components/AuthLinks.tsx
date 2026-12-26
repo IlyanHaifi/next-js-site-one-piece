@@ -16,6 +16,7 @@ export async function AuthLinks() {
 
   return (
     <>
+      {user.role === "ADMIN" && <Link href="/admin">Admin</Link>}
       <span className="font-medium">{user.displayUsername ?? user.name}</span>
       <form action={deconnecter}>
         <button type="submit" className="underline">
